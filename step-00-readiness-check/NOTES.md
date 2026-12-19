@@ -25,6 +25,6 @@ Setup note: the repo lives in a OneDrive folder used from both Windows and WSL. 
 
 ## Reflection
 
-- **What I learned:** My tools are ready (Node 24.24.0, npm, git, cf 1.1.0), and secrets stay in `.dev.vars`, which git ignores, locally and in `cf workers secrets` once deployed. Claude writes the code, but I review, commit and push.
-- **What was hard and how I got past it:** Git showed 101 changed files I never touched. They were only line-ending differences between Windows and WSL, and setting `core.autocrlf` to `true` for this repo fixed it.
-- **What I will learn next on my own:** Read book lesson 15.1 on reading diffs and practise committing, tagging and pushing in GitHub Desktop myself, then start Step 01 and build my first remote MCP server on Cloudflare.
+- **What I learned:** My tools are ready, secrets stay in `.dev.vars`, and I commit and push, not Claude.
+- **What was hard and how I got past it:** Cloning the repo wasn't working, so I forked it first, then it showed up in my Documents and I started working.
+- **What I will learn next on my own:** Claude 2.0: conversations and artifacts.
