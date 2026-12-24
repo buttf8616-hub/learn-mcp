@@ -1,0 +1,65 @@
+import { env } from "cloudflare:workers";
+
+// Notes are kept in Workers KV (the NOTES binding), never in the Worker's memory.
+// A Worker runs as many short-lived copies around the world: a note kept in a
+// variable would vanish when that copy restarts, and other copies would never see it.
+// KV is shared by every copy, so a note created through one call is there for the next.
+
+export type Note = {
+	id: string;
+	title: string;
+	body: string;
+	createdAt: string;
+};
+
+// Small summary stored as KV metadata, so list_notes can show every note
+// from one list() call instead of reading each note separately.
+type NoteMetadata = {
+	title: string;
+	createdAt: string;
+};
+
+const PREFIX = "note:";
+
+function keyFor(id: string): string {
+	return `${PREFIX}${id}`;
+}
+
+export async function createNote(title: string, body: string): Promise<Note> {
+	const note: Note = {
+		id: crypto.randomUUID(),
+		title,
+		body,
+		createdAt: new Date().toISOString(),
+	};
+	const metadata: NoteMetadata = { title: note.title, createdAt: note.createdAt };
+	await env.NOTES.put(keyFor(note.id), JSON.stringify(note), { metadata });
+	return note;
+}
+
+export async function getNote(id: string): Promise<Note | null> {
+	return env.NOTES.get<Note>(keyFor(id), "json");
+}
+
+// Returns true if the note existed and was deleted, false if there was no such note.
+export async function deleteNote(id: string): Promise<boolean> {
+	const existing = await env.NOTES.get(keyFor(id));
+	if (existing === null) return false;
+	await env.NOTES.delete(keyFor(id));
+	return true;
+}
+
+export type NoteSummary = { id: string; title: string; createdAt: string };
+
+export async function listNotes(
+	limit: number,
+	cursor?: string,
+): Promise<{ notes: NoteSummary[]; nextCursor?: string }> {
+	const page = await env.NOTES.list<NoteMetadata>({ prefix: PREFIX, limit, cursor });
+	const notes = page.keys.map((key) => ({
+		id: key.name.slice(PREFIX.length),
+		title: key.metadata?.title ?? "(untitled)",
+		createdAt: key.metadata?.createdAt ?? "",
+	}));
+	return page.list_complete ? { notes } : { notes, nextCursor: page.cursor };
+}
